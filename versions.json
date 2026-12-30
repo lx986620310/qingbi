@@ -1,5 +1,5 @@
 {
-  "latest": "1.7",
+  "latest": "1.8",
   "releases": [
     { "version": "1.0", "date": "2026-12-30", "notes": "首个版本：本地壁纸库、轮播、深浅主题、托盘。" },
     { "version": "1.1", "date": "2026-12-30", "notes": "在线精选升级：多分类与换一批翻页。" },
@@ -24,6 +24,15 @@
       "size": 7643136,
       "sha256": "9eac1920d97a21e7e3dda0a2b2667b2e0a2bf0fba97972675d6deca91f225b12",
       "url": "https://github.com/lx986620310/qingbi/releases/tag/v1.7"
+    },
+    {
+      "version": "1.8",
+      "date": "2026-12-30",
+      "notes": "打赏弹窗内置微信/支付宝收款码；精选壁纸升级为 Pexels 100 张分类图库（离线可见），每天自动新增 10 张，换一批可在线补充。",
+      "file": "QingBi-v1.8-Setup.exe",
+      "size": 45126656,
+      "sha256": "ec56084114c3eb18a665071e818c6ff32962ef85a1d09cf01efcfcc068dadaf2",
+      "url": "https://github.com/lx986620310/qingbi/releases/tag/v1.8"
     }
   ]
 }

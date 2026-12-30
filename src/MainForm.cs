@@ -104,6 +104,8 @@ namespace QingBi
         DateTime nextChange = DateTime.MinValue;
         DateTime lastBingAttempt = DateTime.MinValue;
         bool bingDailyBusy = false;
+        DateTime lastPexelsDailyAttempt = DateTime.MinValue;
+        bool pexelsDailyBusy = false;
         bool emptyToastShown = false;
 
         public MainForm(AppConfig config, bool startMinimized, string initialPage)
@@ -131,7 +133,7 @@ namespace QingBi
             Theme.SetDark(cfg.ThemeDark);
             loadingDone = false;
 
-            Text = "轻壁 · 轻量桌面壁纸 v1.7";
+            Text = "轻壁 · 轻量桌面壁纸 v1.8";
             ClientSize = new Size(1120, 720);
             MinimumSize = new Size(980, 640);
             StartPosition = FormStartPosition.CenterScreen;
@@ -205,6 +207,7 @@ namespace QingBi
                 ShowPage("tools");
                 toolsPanel.LoadFile(initialImage);
             }
+            TryPexelsDailyUpdate(false);
         }
 
         void OnShown(object s, EventArgs e)
@@ -453,7 +456,7 @@ namespace QingBi
             sidebar.Controls.Add(btnSideUpdate);
 
             lblVersion = new UiLabel(LabelRole.Small);
-            lblVersion.Text = "v1.7 · 轻量 · 无广告";
+            lblVersion.Text = "v1.8 · 轻量 · 无广告";
             lblVersion.Location = new Point(18, 694);
             lblVersion.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             sidebar.Controls.Add(lblVersion);
@@ -818,7 +821,7 @@ namespace QingBi
         Control BuildOnlinePage()
         {
             RoundedPanel p;
-            RoundedPanel shell = (RoundedPanel)BuildPageShell("online", "在线精选", "全部为 CC0 / 公共领域图片：免费、可商用、无需署名，点一下就能换桌面", out p);
+            RoundedPanel shell = (RoundedPanel)BuildPageShell("online", "在线精选", "Pexels 精选壁纸：免费可商用、无需署名（Pexels License），每天自动上新 10 张", out p);
             pageOnline = p;
 
             btnRefreshOnline = new UiButton();
@@ -924,8 +927,33 @@ namespace QingBi
             int reqId = ++onlineReqId;
             loadingOnline = true;
             if (btnRefreshOnline != null && !btnRefreshOnline.IsDisposed) btnRefreshOnline.Enabled = false;
-            lblOnlineStatus.Text = "正在获取" + cat.Name + "壁纸…";
+            lblOnlineStatus.Text = "正在加载" + cat.Name + "壁纸…";
 
+            // 第一页直接读取随包 100 张 + 每日新增的本地 Pexels 图库，离线也能秒开
+            if (page == 0)
+            {
+                List<BingItem> local = null;
+                try { local = OnlineService.Fetch(key, 0); }
+                catch { local = null; }
+                loadingOnline = false;
+                if (btnRefreshOnline != null && !btnRefreshOnline.IsDisposed) btnRefreshOnline.Enabled = true;
+                if (local != null && local.Count > 0)
+                {
+                    bingItems = local;
+                    RebuildOnlineCards();
+                    StartOnlinePreviewDownload();
+                }
+                else
+                {
+                    bingItems = new List<BingItem>();
+                    RebuildOnlineCards();
+                    lblOnlineEmpty.Text = "正在获取" + cat.Name + "壁纸…";
+                    lblOnlineEmpty.Visible = true;
+                }
+                return;
+            }
+
+            // 「换一批」：先显示缓存，再从 Pexels 拉取下一页
             List<BingItem> cached = OnlineService.LoadCache(key);
             if (cached.Count > 0)
             {
@@ -967,10 +995,14 @@ namespace QingBi
                             List<BingItem> c = OnlineService.LoadCache(key);
                             if (c.Count > 0) { bingItems = c; RebuildOnlineCards(); StartOnlinePreviewDownload(); }
                         }
-                        lblOnlineStatus.Text = bingItems.Count > 0 ? "网络不可用，已显示缓存" : "获取失败，请检查网络后重试";
-                        if (bingItems.Count == 0)
+                        if (bingItems.Count > 0)
                         {
-                            lblOnlineEmpty.Text = "获取" + cat.Name + "壁纸失败，请检查网络后点“换一批”重试";
+                            UpdateOnlineStatusDone();
+                        }
+                        else
+                        {
+                            lblOnlineStatus.Text = "获取失败，请检查网络后重试";
+                            lblOnlineEmpty.Text = "获取" + cat.Name + "壁纸失败，点分类回到精选，或稍后再试";
                             lblOnlineEmpty.Visible = true;
                         }
                     }
@@ -1075,7 +1107,11 @@ namespace QingBi
             string catName = cat == null ? "" : cat.Name + " · ";
             if (bingItems.Count > 0)
             {
-                lblOnlineStatus.Text = "已更新 " + DateTime.Now.ToString("HH:mm") + " · " + catName + "共 " + bingItems.Count + " 张 · 全部 CC0/公共领域";
+                int page = 0;
+                onlineOffsets.TryGetValue(currentOnlineKey, out page);
+                int todayAdded = OnlineService.TodayAddedCount(currentOnlineKey);
+                string suffix = page == 0 ? (todayAdded > 0 ? (" · 今日上新 +" + todayAdded) : " · 每日自动上新 10 张") : " · Pexels 在线补充";
+                lblOnlineStatus.Text = "已更新 " + DateTime.Now.ToString("HH:mm") + " · " + catName + "共 " + bingItems.Count + " 张" + suffix;
                 try { if (flowOnline != null) flowOnline.AutoScrollPosition = new Point(0, 0); } catch { }
             }
             if (lblOnlineStatus != null && pageOnline != null) LayoutOnlinePage();
@@ -1132,7 +1168,7 @@ namespace QingBi
             AddRowLabel(cardAuto, "壁纸来源", 162);
             cmbSource = MakeCombo(cardAuto, 158, 250);
             cmbSource.Items.Add("本地壁纸库");
-            cmbSource.Items.Add("在线精选（CC0 免版权）");
+            cmbSource.Items.Add("在线精选（Pexels）");
             cmbSource.SelectedIndexChanged += delegate
             {
                 if (suppressEvents || cmbSource.SelectedIndex < 0) return;
@@ -1786,7 +1822,7 @@ namespace QingBi
 
         void ApplyOnline(BingItem item)
         {
-            ShowToast(item.Source == "builtin" ? "正在设置壁纸…" : "正在下载高清原图…");
+            ShowToast(item.Source == "builtin" ? "正在设置壁纸…" : "正在打开 Pexels 壁纸…");
             ThreadPool.QueueUserWorkItem(delegate
             {
                 string path = null;
@@ -1817,7 +1853,7 @@ namespace QingBi
                 {
                     string src = OnlineService.EnsureFull(item);
                     string safeTitle = (item.Title ?? "在线壁纸").Replace("\\", "_").Replace("/", "_").Replace(":", "_").Replace("*", "_").Replace("?", "_").Replace("\"", "_").Replace("<", "_").Replace(">", "_").Replace("|", "_");
-                    string prefix = item.Source == "builtin" ? ("简约_" + item.Id + "_") : ("CC0_" + item.Id.Substring(0, Math.Min(8, item.Id.Length)) + "_");
+                    string prefix = item.Source == "builtin" ? ("简约_" + item.Id + "_") : ("Pexels_" + item.Id.Substring(0, Math.Min(8, item.Id.Length)) + "_");
                     string dest = Path.Combine(Paths.LibraryDir, prefix + safeTitle + ".jpg");
                     if (!File.Exists(dest)) File.Copy(src, dest);
                     Ui(delegate
@@ -1894,7 +1930,7 @@ namespace QingBi
             if (cfg.Source == "cc0")
             {
                 string today = DateTime.Now.ToString("yyyyMMdd");
-                lblNextRun.Text = cfg.LastBingDate == today ? "在线 CC0 精选：今日已更新，明天自动更换" : "在线 CC0 精选：今日待更新";
+                lblNextRun.Text = cfg.LastBingDate == today ? "在线 Pexels 精选：今日已更新，明天自动更换" : "在线 Pexels 精选：今日待更新";
                 return;
             }
             TimeSpan ts = nextChange - DateTime.Now;
@@ -1993,7 +2029,7 @@ namespace QingBi
 
         void TryBingDaily(bool force)
         {
-            // 每日在线壁纸：只从 Openverse CC0 / 公共领域图片中随机挑选，下载后设为壁纸
+            // 每日在线壁纸：从 Pexels 本地精选图库中随机挑选一张设为壁纸
             string today = DateTime.Now.ToString("yyyyMMdd");
             if (!force && cfg.LastBingDate == today) return;
             if (bingDailyBusy) return;
@@ -2005,14 +2041,14 @@ namespace QingBi
                 try
                 {
                     Random rnd = new Random(Guid.NewGuid().GetHashCode());
-                    List<BingItem> list = OnlineService.Fetch("recommend", rnd.Next(0, 8));
-                    if (list == null || list.Count == 0) throw new Exception("没有获取到 CC0 壁纸");
+                    List<BingItem> list = OnlineService.Fetch("recommend", 0);
+                    if (list == null || list.Count == 0) throw new Exception("没有获取到 Pexels 壁纸");
                     BingItem chosen = null;
                     int start = rnd.Next(0, list.Count);
                     for (int i = 0; i < list.Count; i++)
                     {
                         BingItem cand = list[(start + i) % list.Count];
-                        if (cand.Source == "cc0" && !string.IsNullOrEmpty(cand.UhdUrl)) { chosen = cand; break; }
+                        if (cand.Source == "pexels" && !string.IsNullOrEmpty(cand.UhdUrl)) { chosen = cand; break; }
                     }
                     if (chosen == null) chosen = list[0];
                     string path = OnlineService.EnsureFull(chosen);
@@ -2023,7 +2059,7 @@ namespace QingBi
                         cfg.LastBingDate = DateTime.Now.ToString("yyyyMMdd");
                         cfg.Save();
                         UpdateNextRunText();
-                        ShowToast("已更换 CC0 免版权壁纸：" + chosen.Title);
+                        ShowToast("已更换 Pexels 精选壁纸：" + chosen.Title);
                     });
                 }
                 catch (Exception ex)
@@ -2031,10 +2067,49 @@ namespace QingBi
                     Ui(delegate
                     {
                         bingDailyBusy = false;
-                        ShowToast("CC0 在线壁纸更新失败：" + ex.Message);
+                        ShowToast("Pexels 在线壁纸更新失败：" + ex.Message);
                         UpdateNextRunText();
                     });
                 }
+            });
+        }
+
+        void TryPexelsDailyUpdate(bool force)
+        {
+            if (pexelsDailyBusy) return;
+            if (!force && !OnlineService.IsDailyUpdateDue()) return;
+            DateTime now = DateTime.Now;
+            if (!force && lastPexelsDailyAttempt != DateTime.MinValue && (now - lastPexelsDailyAttempt).TotalMinutes < 30) return;
+            lastPexelsDailyAttempt = now;
+            pexelsDailyBusy = true;
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                int added = 0;
+                string err = null;
+                try { added = OnlineService.UpdateDailyIfNeeded(force); }
+                catch (Exception ex) { err = ex.Message; }
+
+                Ui(delegate
+                {
+                    pexelsDailyBusy = false;
+                    if (IsDisposed) return;
+                    if (err == null && added > 0)
+                    {
+                        ShowToast("Pexels 今日已自动上新 " + added + " 张壁纸");
+                        if (currentPage == "online" && !loadingOnline)
+                        {
+                            int page = 0;
+                            onlineOffsets.TryGetValue(currentOnlineKey, out page);
+                            if (page == 0) LoadOnline(false, false);
+                            else lblOnlineStatus.Text = "今日已上新 +" + added + " 张，点上方分类可查看";
+                        }
+                    }
+                    else if (err != null && force)
+                    {
+                        ShowToast("Pexels 每日更新失败：" + err);
+                    }
+                });
             });
         }
 
@@ -2044,6 +2119,9 @@ namespace QingBi
         {
             if (!loadingDone) return;
             DateTime now = DateTime.Now;
+
+            // 每天检查一次 Pexels 自动上新（+10 张）；失败时 30 分钟后再试
+            if (now.Second == 0) TryPexelsDailyUpdate(false);
 
             if (cfg.AutoPlay)
             {

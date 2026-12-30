@@ -132,6 +132,19 @@ namespace QingBi
                 return dir;
             }
         }
+        public static string PexelsLocalDir
+        {
+            get
+            {
+                string dir = System.IO.Path.Combine(DataDir, "pexels");
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                return dir;
+            }
+        }
+        public static string PexelsBundleDir
+        {
+            get { return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Pexels壁纸"); }
+        }
         public static string DonateWechatFile { get { return System.IO.Path.Combine(DataDir, "donate_wechat.png"); } }
         public static string DonateAlipayFile { get { return System.IO.Path.Combine(DataDir, "donate_alipay.png"); } }
         public static string ToolsDir

@@ -54,7 +54,7 @@ namespace QingBi
                     if (v != null) return v.Major + "." + v.Minor;
                 }
                 catch { }
-                return "1.7";
+                return "1.8";
             }
         }
 

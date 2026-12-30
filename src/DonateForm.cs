@@ -20,7 +20,7 @@ namespace QingBi
             ShowInTaskbar = false;
             MaximizeBox = false;
             MinimizeBox = false;
-            ClientSize = new Size(540, 470);
+            ClientSize = new Size(650, 650);
             BackColor = Theme.P.Bg;
             ForeColor = Theme.P.Text;
             Font = new Font("Microsoft YaHei UI", 9.5f);
@@ -38,31 +38,31 @@ namespace QingBi
             sub.ForeColor = Theme.P.Muted;
             sub.Font = new Font("Microsoft YaHei UI", 9f);
             sub.AutoSize = false;
-            sub.Size = new Size(484, 42);
+            sub.Size = new Size(594, 42);
             sub.Location = new Point(30, 60);
             Controls.Add(sub);
 
-            Panel cardW = BuildQrCard(28, 112, "微信收款码", out picWechat, out lblWechatTip, out btnWechat);
+            Panel cardW = BuildQrCard(28, 114, "微信收款码", out picWechat, out lblWechatTip, out btnWechat);
             Controls.Add(cardW);
-            Panel cardA = BuildQrCard(282, 112, "支付宝收款码", out picAlipay, out lblAlipayTip, out btnAlipay);
+            Panel cardA = BuildQrCard(336, 114, "支付宝收款码", out picAlipay, out lblAlipayTip, out btnAlipay);
             Controls.Add(cardA);
 
             btnWechat.Click += delegate { PickQr(true); };
             btnAlipay.Click += delegate { PickQr(false); };
 
             Label note = new Label();
-            note.Text = "收款码只保存在本机，不会上传。也可把图片命名为 donate_wechat.png / donate_alipay.png 放在程序目录，分发给他人时可直接显示。";
+            note.Text = "微信 / 支付宝收款码已随软件内置，也可点按钮更换；更换后的图片只保存在本机，不会上传。";
             note.ForeColor = Theme.P.Muted;
-            note.Font = new Font("Microsoft YaHei UI", 8.3f);
+            note.Font = new Font("Microsoft YaHei UI", 8.6f);
             note.AutoSize = false;
-            note.Size = new Size(484, 42);
-            note.Location = new Point(30, 372);
+            note.Size = new Size(594, 44);
+            note.Location = new Point(30, 546);
             Controls.Add(note);
 
             Button btnClose = new Button();
             btnClose.Text = "关闭";
             btnClose.Size = new Size(88, 34);
-            btnClose.Location = new Point(428, 420);
+            btnClose.Location = new Point(534, 600);
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.FlatAppearance.BorderColor = Theme.P.InputBorder;
             btnClose.BackColor = Theme.P.BtnSoft;
@@ -78,7 +78,7 @@ namespace QingBi
         {
             Panel card = new Panel();
             card.Location = new Point(x, y);
-            card.Size = new Size(230, 250);
+            card.Size = new Size(286, 420);
             card.BackColor = Theme.P.Card;
             card.BorderStyle = BorderStyle.FixedSingle;
 
@@ -87,12 +87,12 @@ namespace QingBi
             cap.Font = new Font("Microsoft YaHei UI", 10f, FontStyle.Bold);
             cap.ForeColor = Theme.P.Text;
             cap.AutoSize = true;
-            cap.Location = new Point(14, 10);
+            cap.Location = new Point(16, 12);
             card.Controls.Add(cap);
 
             Panel box = new Panel();
-            box.Location = new Point(20, 38);
-            box.Size = new Size(188, 142);
+            box.Location = new Point(20, 42);
+            box.Size = new Size(244, 314);
             box.BackColor = Theme.P.InputBg;
             box.BorderStyle = BorderStyle.FixedSingle;
             card.Controls.Add(box);
@@ -114,8 +114,8 @@ namespace QingBi
 
             btn = new Button();
             btn.Text = "选择收款码图片";
-            btn.Size = new Size(188, 32);
-            btn.Location = new Point(20, 198);
+            btn.Size = new Size(244, 34);
+            btn.Location = new Point(20, 370);
             btn.FlatStyle = FlatStyle.Flat;
             btn.FlatAppearance.BorderColor = Theme.P.InputBorder;
             btn.BackColor = Theme.P.BtnSoft;

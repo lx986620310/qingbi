@@ -1,9 +1,9 @@
 {
-  "version": "1.7",
+  "version": "1.8",
   "date": "2026-12-30",
-  "notes": "检查更新支持客户端内一键更新：自动下载新版安装包、校验大小与 SHA256，下载完成后自动关闭轻壁、静默覆盖安装并重启新版，无需打开浏览器。",
+  "notes": "打赏弹窗内置微信/支付宝收款码；精选壁纸升级为 Pexels 100 张分类图库（离线可见），每天自动新增 10 张，换一批可在线补充。",
   "url": "https://github.com/lx986620310/qingbi/releases/latest",
-  "installer": "https://github.com/lx986620310/qingbi/releases/download/v1.7/QingBi-v1.7-Setup.exe",
-  "installer_size": 7643136,
-  "sha256": "9eac1920d97a21e7e3dda0a2b2667b2e0a2bf0fba97972675d6deca91f225b12"
+  "installer": "https://github.com/lx986620310/qingbi/releases/download/v1.8/QingBi-v1.8-Setup.exe",
+  "installer_size": 45126656,
+  "sha256": "ec56084114c3eb18a665071e818c6ff32962ef85a1d09cf01efcfcc068dadaf2"
 }
