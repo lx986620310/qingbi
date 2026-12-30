@@ -84,9 +84,11 @@ namespace QingBi
         UiCombo cmbInterval, cmbSource, cmbFit;
         UiButton btnNextNow, btnCheckUpdate;
         UiLabel lblNextRun, lblCurName, lblCurPath, lblCurFit, lblUpdateStatus;
-        bool updateChecking;
-        int updateStatusKind; // 1 检查中 2 已是最新 3 有新版本 4 失败
+        bool updateChecking, updateDownloading, updateInstalling;
+        int updateStatusKind; // 1 检查中 2 已是最新 3 有新版本/下载更新 4 失败
         UpdateInfo pendingUpdate;
+        Timer updateInstallTimer;
+        string updateInstallerPath = "";
         WallpaperPreview preview;
         int[] intervals = { 5, 15, 30, 60, 120, 360, 1440 };
         string[] intervalNames = { "5 分钟", "15 分钟", "30 分钟", "1 小时", "2 小时", "6 小时", "每天" };
@@ -129,7 +131,7 @@ namespace QingBi
             Theme.SetDark(cfg.ThemeDark);
             loadingDone = false;
 
-            Text = "轻壁 · 轻量桌面壁纸 v1.6";
+            Text = "轻壁 · 轻量桌面壁纸 v1.7";
             ClientSize = new Size(1120, 720);
             MinimumSize = new Size(980, 640);
             StartPosition = FormStartPosition.CenterScreen;
@@ -246,6 +248,7 @@ namespace QingBi
             {
                 if (timer != null) timer.Dispose();
                 if (toastTimer != null) toastTimer.Dispose();
+                if (updateInstallTimer != null) updateInstallTimer.Dispose();
                 if (tray != null) { tray.Visible = false; tray.Dispose(); }
                 if (logoBmp != null) logoBmp.Dispose();
             }
@@ -450,7 +453,7 @@ namespace QingBi
             sidebar.Controls.Add(btnSideUpdate);
 
             lblVersion = new UiLabel(LabelRole.Small);
-            lblVersion.Text = "v1.6 · 轻量 · 无广告";
+            lblVersion.Text = "v1.7 · 轻量 · 无广告";
             lblVersion.Location = new Point(18, 694);
             lblVersion.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             sidebar.Controls.Add(lblVersion);
@@ -1248,7 +1251,7 @@ namespace QingBi
             // ---- 卡片5：版本与更新 ----
             cardUpdate = MakeCard(new Size(820, 156), 776);
             settingsScroll.Controls.Add(cardUpdate);
-            AddCardTitle(cardUpdate, "版本与更新", "手动检查 GitHub 上的最新版本，不会后台自动下载或安装");
+            AddCardTitle(cardUpdate, "版本与更新", "手动检查 GitHub 上的最新版本，支持客户端内下载并自动覆盖安装");
 
             UiLabel lblUpdateCur = new UiLabel(LabelRole.Normal);
             lblUpdateCur.Text = "当前版本：v" + UpdateService.CurrentVersion;
@@ -1423,7 +1426,7 @@ namespace QingBi
 
         void CheckForUpdate(bool manual)
         {
-            if (updateChecking) return;
+            if (updateChecking || updateDownloading || updateInstalling) return;
             updateChecking = true;
             pendingUpdate = null;
             if (btnCheckUpdate != null && !btnCheckUpdate.IsDisposed)
@@ -1473,15 +1476,15 @@ namespace QingBi
                 if (btnCheckUpdate != null && !btnCheckUpdate.IsDisposed)
                 {
                     btnCheckUpdate.Enabled = true;
-                    btnCheckUpdate.Text = "立即下载";
+                    btnCheckUpdate.Text = "立即更新";
                 }
-                SetUpdateStatus("发现新版本 v" + info.Version + "，点击右侧按钮下载", 3);
+                SetUpdateStatus("发现新版本 v" + info.Version + "，点击右侧按钮一键更新", 3);
                 if (manual)
                 {
                     string notes = string.IsNullOrEmpty(info.Notes) ? "包含功能优化与问题修复。" : info.Notes.Trim();
                     if (notes.Length > 500) notes = notes.Substring(0, 500) + "…";
                     DialogResult dr = MessageBox.Show(this,
-                        "发现新版本 v" + info.Version + "（当前 v" + UpdateService.CurrentVersion + "）\n\n" + notes + "\n\n是否现在打开下载页面？",
+                        "发现新版本 v" + info.Version + "（当前 v" + UpdateService.CurrentVersion + "）\n\n" + notes + "\n\n是否现在下载并自动覆盖安装？",
                         "轻壁 · 检查更新", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
                     if (dr == DialogResult.Yes) OpenUpdateDownload();
                 }
@@ -1501,18 +1504,123 @@ namespace QingBi
 
         void OpenUpdateDownload()
         {
-            if (pendingUpdate == null) return;
-            string url = !string.IsNullOrEmpty(pendingUpdate.DownloadUrl) ? pendingUpdate.DownloadUrl : pendingUpdate.PageUrl;
-            if (string.IsNullOrEmpty(url)) url = UpdateService.ReleasesUrl;
+            if (pendingUpdate == null || updateDownloading || updateInstalling) return;
+            UpdateInfo info = pendingUpdate;
+            if (!UpdateService.IsInstallerUrl(info.DownloadUrl))
+            {
+                // 极少数情况下清单只有发布页链接，回退到浏览器打开。
+                string page = !string.IsNullOrEmpty(info.PageUrl) ? info.PageUrl : UpdateService.ReleasesUrl;
+                try { Process.Start(new ProcessStartInfo(page)); }
+                catch { }
+                return;
+            }
+
+            updateDownloading = true;
+            if (btnCheckUpdate != null && !btnCheckUpdate.IsDisposed)
+            {
+                btnCheckUpdate.Enabled = false;
+                btnCheckUpdate.Text = "下载中…";
+            }
+            if (btnSideUpdate != null && !btnSideUpdate.IsDisposed) btnSideUpdate.Enabled = false;
+            SetUpdateStatus("正在下载 v" + info.Version + " 安装包…", 1);
+            ShowToast("开始下载 v" + info.Version + " 安装包");
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string path = null;
+                string err = "";
+                try
+                {
+                    path = UpdateService.DownloadInstaller(info, delegate(int pct, long received, long total)
+                    {
+                        Ui(delegate
+                        {
+                            if (!updateDownloading) return;
+                            string label = pct >= 0 ? ("下载中 " + pct + "%") : "下载中…";
+                            if (btnCheckUpdate != null && !btnCheckUpdate.IsDisposed) btnCheckUpdate.Text = label;
+                            string status = pct >= 0
+                                ? ("正在下载 v" + info.Version + " 安装包… " + pct + "%")
+                                : ("正在下载 v" + info.Version + " 安装包… " + (received / 1048576.0).ToString("0.0") + " MB");
+                            SetUpdateStatus(status, 1);
+                        });
+                    });
+                }
+                catch (Exception ex) { err = ex.Message; }
+
+                Ui(delegate
+                {
+                    if (string.IsNullOrEmpty(path) || !string.IsNullOrEmpty(err))
+                    {
+                        updateDownloading = false;
+                        if (btnCheckUpdate != null && !btnCheckUpdate.IsDisposed)
+                        {
+                            btnCheckUpdate.Enabled = true;
+                            btnCheckUpdate.Text = "重试更新";
+                        }
+                        if (btnSideUpdate != null && !btnSideUpdate.IsDisposed) btnSideUpdate.Enabled = true;
+                        SetUpdateStatus("下载更新失败：" + (string.IsNullOrEmpty(err) ? "请检查网络后重试" : err), 4);
+                        ShowToast("下载更新失败，请重试");
+                        return;
+                    }
+                    OnUpdateDownloaded(path);
+                });
+            });
+        }
+
+        void OnUpdateDownloaded(string installerPath)
+        {
+            if (pendingUpdate == null || string.IsNullOrEmpty(installerPath)) return;
+            updateDownloading = false;
+            updateInstalling = true;
+            updateInstallerPath = installerPath;
+            if (btnCheckUpdate != null && !btnCheckUpdate.IsDisposed)
+            {
+                btnCheckUpdate.Enabled = false;
+                btnCheckUpdate.Text = "即将安装…";
+            }
+            if (btnSideUpdate != null && !btnSideUpdate.IsDisposed) btnSideUpdate.Enabled = false;
+            SetUpdateStatus("下载完成，正在关闭轻壁并自动覆盖安装 v" + pendingUpdate.Version + "…", 3);
+            ShowToast("下载完成，正在自动安装 v" + pendingUpdate.Version);
+
+            if (updateInstallTimer == null)
+            {
+                updateInstallTimer = new Timer();
+                updateInstallTimer.Interval = 900;
+                updateInstallTimer.Tick += delegate
+                {
+                    if (updateInstallTimer != null) updateInstallTimer.Stop();
+                    LaunchDownloadedInstaller();
+                };
+            }
+            updateInstallTimer.Start();
+        }
+
+        void LaunchDownloadedInstaller()
+        {
+            if (!updateInstalling || string.IsNullOrEmpty(updateInstallerPath)) return;
             try
             {
-                Process.Start(new ProcessStartInfo(url));
-                SetUpdateStatus("已打开下载页面，下载新版安装包覆盖安装即可", 3);
-                ShowToast("已在浏览器打开下载页面");
+                string installDir = Path.GetDirectoryName(Application.ExecutablePath);
+                string args = "--silent --dir=\"" + installDir + "\"";
+                ProcessStartInfo psi = new ProcessStartInfo(updateInstallerPath, args);
+                psi.UseShellExecute = false;
+                psi.WorkingDirectory = Path.GetDirectoryName(updateInstallerPath);
+                Process.Start(psi);
+                try { cfg.Save(); } catch { }
+                exiting = true;
+                Close();
             }
             catch (Exception ex)
             {
-                ShowToast("打开下载页面失败：" + ex.Message);
+                updateInstalling = false;
+                if (btnCheckUpdate != null && !btnCheckUpdate.IsDisposed)
+                {
+                    btnCheckUpdate.Enabled = true;
+                    btnCheckUpdate.Text = "重试更新";
+                }
+                if (btnSideUpdate != null && !btnSideUpdate.IsDisposed) btnSideUpdate.Enabled = true;
+                SetUpdateStatus("启动安装程序失败：" + ex.Message, 4);
+                ShowToast("启动安装程序失败，请重试");
             }
         }
 
