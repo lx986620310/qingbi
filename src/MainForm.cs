@@ -44,7 +44,7 @@ namespace QingBi
         string currentPage = "local";
         UiLabel lblSideCur;
         UiLabel lblVersion;
-        UiButton btnTheme, btnSideUpdate;
+        UiButton btnTheme, btnSideUpdate, btnSideDonate;
         RoundedPanel toastPanel;
         UiLabel toastLabel;
         Timer toastTimer;
@@ -79,7 +79,7 @@ namespace QingBi
         // 设置页
         RoundedPanel pageSettings;
         Panel settingsScroll;
-        RoundedPanel cardAuto, cardFit, cardGeneral, cardCur, cardUpdate;
+        RoundedPanel cardAuto, cardFit, cardGeneral, cardCur, cardUpdate, cardDonate;
         UiToggle tglAuto, tglShuffle, tglStartup, tglTray;
         UiCombo cmbInterval, cmbSource, cmbFit;
         UiButton btnNextNow, btnCheckUpdate;
@@ -129,7 +129,7 @@ namespace QingBi
             Theme.SetDark(cfg.ThemeDark);
             loadingDone = false;
 
-            Text = "轻壁 · 轻量桌面壁纸 v1.5";
+            Text = "轻壁 · 轻量桌面壁纸 v1.6";
             ClientSize = new Size(1120, 720);
             MinimumSize = new Size(980, 640);
             StartPosition = FormStartPosition.CenterScreen;
@@ -167,6 +167,9 @@ namespace QingBi
             // 首次运行：复制示例壁纸到图片\轻壁
             InitFirstRun();
 
+            // 清理旧版必应 / 360 壁纸缓存，确保本地不再保留或展示第三方版权图片
+            OnlineService.CleanLegacyCache();
+
             // 读取实际开机自启状态
             cfg.AutoStart = AutoStart.IsEnabled();
 
@@ -176,7 +179,7 @@ namespace QingBi
             tglStartup.Checked = cfg.AutoStart;
             tglTray.Checked = cfg.MinToTray;
             cmbInterval.SelectedIndex = IntervalIndex(cfg.IntervalMin);
-            cmbSource.SelectedIndex = cfg.Source == "bing" ? 1 : 0;
+            cmbSource.SelectedIndex = cfg.Source == "cc0" ? 1 : 0;
             cmbFit.SelectedIndex = FitIndex(cfg.Fit);
             suppressEvents = false;
 
@@ -384,7 +387,7 @@ namespace QingBi
             // 底部当前壁纸区（锚定左下）
             UiLabel lblCurTitle = new UiLabel(LabelRole.Small);
             lblCurTitle.Text = "当前壁纸";
-            lblCurTitle.Location = new Point(18, 544);
+            lblCurTitle.Location = new Point(18, 532);
             lblCurTitle.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             sidebar.Controls.Add(lblCurTitle);
 
@@ -392,7 +395,7 @@ namespace QingBi
             lblSideCur.Text = "—";
             lblSideCur.AutoSize = false;
             lblSideCur.Size = new Size(162, 34);
-            lblSideCur.Location = new Point(18, 566);
+            lblSideCur.Location = new Point(18, 554);
             lblSideCur.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             lblSideCur.Font = new Font("Microsoft YaHei UI", 8.6f);
             lblSideCur.ForeColor = Theme.P.Text;
@@ -401,7 +404,7 @@ namespace QingBi
             btnTheme = new UiButton();
             btnTheme.Kind = UiButtonKind.Ghost;
             btnTheme.Text = "☀  浅色模式";
-            btnTheme.Location = new Point(16, 612);
+            btnTheme.Location = new Point(16, 594);
             btnTheme.Size = new Size(164, 34);
             btnTheme.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             btnTheme.Click += delegate
@@ -413,11 +416,21 @@ namespace QingBi
             };
             sidebar.Controls.Add(btnTheme);
 
+            btnSideDonate = new UiButton();
+            btnSideDonate.Kind = UiButtonKind.Link;
+            btnSideDonate.Text = "♥  打赏支持";
+            btnSideDonate.Font = new Font("Microsoft YaHei UI", 8.8f);
+            btnSideDonate.Location = new Point(18, 630);
+            btnSideDonate.Size = new Size(160, 28);
+            btnSideDonate.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            btnSideDonate.Click += delegate { ShowDonateDialog(); };
+            sidebar.Controls.Add(btnSideDonate);
+
             btnSideUpdate = new UiButton();
             btnSideUpdate.Kind = UiButtonKind.Link;
             btnSideUpdate.Text = "↑  检查更新";
             btnSideUpdate.Font = new Font("Microsoft YaHei UI", 8.8f);
-            btnSideUpdate.Location = new Point(18, 650);
+            btnSideUpdate.Location = new Point(18, 662);
             btnSideUpdate.Size = new Size(160, 28);
             btnSideUpdate.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             btnSideUpdate.Click += delegate
@@ -437,8 +450,8 @@ namespace QingBi
             sidebar.Controls.Add(btnSideUpdate);
 
             lblVersion = new UiLabel(LabelRole.Small);
-            lblVersion.Text = "v1.5 · 轻量 · 无广告";
-            lblVersion.Location = new Point(18, 684);
+            lblVersion.Text = "v1.6 · 轻量 · 无广告";
+            lblVersion.Location = new Point(18, 694);
             lblVersion.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             sidebar.Controls.Add(lblVersion);
         }
@@ -802,7 +815,7 @@ namespace QingBi
         Control BuildOnlinePage()
         {
             RoundedPanel p;
-            RoundedPanel shell = (RoundedPanel)BuildPageShell("online", "在线精选", "必应每日 + 多分类高清壁纸，不用登录，点一下就能换桌面", out p);
+            RoundedPanel shell = (RoundedPanel)BuildPageShell("online", "在线精选", "全部为 CC0 / 公共领域图片：免费、可商用、无需署名，点一下就能换桌面", out p);
             pageOnline = p;
 
             btnRefreshOnline = new UiButton();
@@ -1059,7 +1072,7 @@ namespace QingBi
             string catName = cat == null ? "" : cat.Name + " · ";
             if (bingItems.Count > 0)
             {
-                lblOnlineStatus.Text = "已更新 " + DateTime.Now.ToString("HH:mm") + " · " + catName + "共 " + bingItems.Count + " 张";
+                lblOnlineStatus.Text = "已更新 " + DateTime.Now.ToString("HH:mm") + " · " + catName + "共 " + bingItems.Count + " 张 · 全部 CC0/公共领域";
                 try { if (flowOnline != null) flowOnline.AutoScrollPosition = new Point(0, 0); } catch { }
             }
             if (lblOnlineStatus != null && pageOnline != null) LayoutOnlinePage();
@@ -1116,14 +1129,14 @@ namespace QingBi
             AddRowLabel(cardAuto, "壁纸来源", 162);
             cmbSource = MakeCombo(cardAuto, 158, 250);
             cmbSource.Items.Add("本地壁纸库");
-            cmbSource.Items.Add("必应每日一图");
+            cmbSource.Items.Add("在线精选（CC0 免版权）");
             cmbSource.SelectedIndexChanged += delegate
             {
                 if (suppressEvents || cmbSource.SelectedIndex < 0) return;
-                cfg.Source = cmbSource.SelectedIndex == 1 ? "bing" : "local";
+                cfg.Source = cmbSource.SelectedIndex == 1 ? "cc0" : "local";
                 cfg.Save();
                 UpdatePlayStateLabels();
-                if (cfg.Source == "bing" && cfg.AutoPlay)
+                if (cfg.Source == "cc0" && cfg.AutoPlay)
                 {
                     UpdateNextRunText();
                     TryBingDaily(false);
@@ -1268,6 +1281,25 @@ namespace QingBi
             lblRepo.Location = new Point(20, 128);
             cardUpdate.Controls.Add(lblRepo);
 
+            // ---- 卡片6：支持作者 ----
+            cardDonate = MakeCard(new Size(820, 120), 944);
+            settingsScroll.Controls.Add(cardDonate);
+            AddCardTitle(cardDonate, "支持作者", "轻壁永久免费、无广告，如果它帮到了你，欢迎请作者喝杯奶茶");
+
+            UiLabel lblDonateHint = new UiLabel(LabelRole.Small);
+            lblDonateHint.Text = "微信 / 支付宝扫码打赏，金额随意；打赏全凭自愿，不影响任何功能。";
+            lblDonateHint.Location = new Point(20, 82);
+            cardDonate.Controls.Add(lblDonateHint);
+
+            UiButton btnDonate = new UiButton();
+            btnDonate.Kind = UiButtonKind.Primary;
+            btnDonate.Text = "♥  打赏支持";
+            btnDonate.Size = new Size(116, 36);
+            btnDonate.Location = new Point(682, 44);
+            btnDonate.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnDonate.Click += delegate { ShowDonateDialog(); };
+            cardDonate.Controls.Add(btnDonate);
+
             p.Resize += delegate { LayoutSettingsPage(); };
             return shell;
         }
@@ -1350,6 +1382,7 @@ namespace QingBi
             if (cardFit != null) cardFit.Width = cw;
             if (cardGeneral != null) cardGeneral.Width = cw;
             if (cardUpdate != null) cardUpdate.Width = cw;
+            if (cardDonate != null) cardDonate.Width = cw;
             if (cardCur != null)
             {
                 cardCur.Width = cw;
@@ -1676,7 +1709,7 @@ namespace QingBi
                 {
                     string src = OnlineService.EnsureFull(item);
                     string safeTitle = (item.Title ?? "在线壁纸").Replace("\\", "_").Replace("/", "_").Replace(":", "_").Replace("*", "_").Replace("?", "_").Replace("\"", "_").Replace("<", "_").Replace(">", "_").Replace("|", "_");
-                    string prefix = item.Source == "360" ? ("360_" + item.Id + "_") : (item.Source == "builtin" ? ("简约_" + item.Id + "_") : ("必应_" + item.Date + "_"));
+                    string prefix = item.Source == "builtin" ? ("简约_" + item.Id + "_") : ("CC0_" + item.Id.Substring(0, Math.Min(8, item.Id.Length)) + "_");
                     string dest = Path.Combine(Paths.LibraryDir, prefix + safeTitle + ".jpg");
                     if (!File.Exists(dest)) File.Copy(src, dest);
                     Ui(delegate
@@ -1750,10 +1783,10 @@ namespace QingBi
                 lblNextRun.Text = "自动轮播已暂停";
                 return;
             }
-            if (cfg.Source == "bing")
+            if (cfg.Source == "cc0")
             {
                 string today = DateTime.Now.ToString("yyyyMMdd");
-                lblNextRun.Text = cfg.LastBingDate == today ? "必应每日一图：今日已更新，明天自动更换" : "必应每日一图：今日待更新";
+                lblNextRun.Text = cfg.LastBingDate == today ? "在线 CC0 精选：今日已更新，明天自动更换" : "在线 CC0 精选：今日待更新";
                 return;
             }
             TimeSpan ts = nextChange - DateTime.Now;
@@ -1772,7 +1805,7 @@ namespace QingBi
             if (tglStartup != null) tglStartup.Checked = cfg.AutoStart;
             if (tglTray != null) tglTray.Checked = cfg.MinToTray;
             if (cmbInterval != null) cmbInterval.SelectedIndex = IntervalIndex(cfg.IntervalMin);
-            if (cmbSource != null) cmbSource.SelectedIndex = cfg.Source == "bing" ? 1 : 0;
+            if (cmbSource != null) cmbSource.SelectedIndex = cfg.Source == "cc0" ? 1 : 0;
             if (cmbFit != null) cmbFit.SelectedIndex = FitIndex(cfg.Fit);
             suppressEvents = false;
             RefreshCurrentMarkers();
@@ -1801,7 +1834,7 @@ namespace QingBi
 
         void NextWallpaper(bool auto)
         {
-            if (cfg.Source == "bing")
+            if (cfg.Source == "cc0")
             {
                 if (!auto) TryBingDaily(true);
                 return;
@@ -1852,6 +1885,7 @@ namespace QingBi
 
         void TryBingDaily(bool force)
         {
+            // 每日在线壁纸：只从 Openverse CC0 / 公共领域图片中随机挑选，下载后设为壁纸
             string today = DateTime.Now.ToString("yyyyMMdd");
             if (!force && cfg.LastBingDate == today) return;
             if (bingDailyBusy) return;
@@ -1862,17 +1896,26 @@ namespace QingBi
             {
                 try
                 {
-                    List<BingItem> list = BingService.FetchList();
-                    if (list == null || list.Count == 0) throw new Exception("没有获取到必应壁纸");
-                    BingItem todayItem = list[0];
-                    string path = BingService.EnsureUhd(todayItem);
+                    Random rnd = new Random(Guid.NewGuid().GetHashCode());
+                    List<BingItem> list = OnlineService.Fetch("recommend", rnd.Next(0, 8));
+                    if (list == null || list.Count == 0) throw new Exception("没有获取到 CC0 壁纸");
+                    BingItem chosen = null;
+                    int start = rnd.Next(0, list.Count);
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        BingItem cand = list[(start + i) % list.Count];
+                        if (cand.Source == "cc0" && !string.IsNullOrEmpty(cand.UhdUrl)) { chosen = cand; break; }
+                    }
+                    if (chosen == null) chosen = list[0];
+                    string path = OnlineService.EnsureFull(chosen);
                     Ui(delegate
                     {
                         bingDailyBusy = false;
-                        ApplyLocal(path, todayItem.Title);
+                        ApplyLocal(path, chosen.Title);
                         cfg.LastBingDate = DateTime.Now.ToString("yyyyMMdd");
                         cfg.Save();
                         UpdateNextRunText();
+                        ShowToast("已更换 CC0 免版权壁纸：" + chosen.Title);
                     });
                 }
                 catch (Exception ex)
@@ -1880,7 +1923,7 @@ namespace QingBi
                     Ui(delegate
                     {
                         bingDailyBusy = false;
-                        ShowToast("必应壁纸更新失败：" + ex.Message);
+                        ShowToast("CC0 在线壁纸更新失败：" + ex.Message);
                         UpdateNextRunText();
                     });
                 }
@@ -1900,7 +1943,7 @@ namespace QingBi
                 {
                     if (now >= nextChange) NextWallpaper(true);
                 }
-                else if (cfg.Source == "bing")
+                else if (cfg.Source == "cc0")
                 {
                     string today = now.ToString("yyyyMMdd");
                     if (cfg.LastBingDate != today && (now - lastBingAttempt).TotalSeconds > 30)
@@ -2028,6 +2071,14 @@ namespace QingBi
             toastPanel.BringToFront();
             toastTimer.Stop();
             toastTimer.Start();
+        }
+
+        void ShowDonateDialog()
+        {
+            using (DonateForm dlg = new DonateForm())
+            {
+                dlg.ShowDialog(this);
+            }
         }
 
         // ====================== 拖放 ======================
