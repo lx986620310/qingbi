@@ -1,9 +1,9 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "date": "2026-12-30",
-  "notes": "新增「检查更新」功能：在侧边栏或「轮播设置 → 版本与更新」可一键检查 GitHub 上的新版本；发现新版后可打开下载页面，下载安装包覆盖安装即可。",
+  "notes": "1）新增「打赏支持」：侧边栏或设置页可打开打赏窗口，支持微信 / 支付宝收款码本机设置。2）壁纸版权全面合规：移除必应每日与 360 壁纸，改为原创 AI CC0 壁纸 + Openverse CC0 / 公共领域图片，免费可商用无需署名，离线自动回退原创壁纸。",
   "url": "https://github.com/lx986620310/qingbi/releases/latest",
-  "installer": "https://github.com/lx986620310/qingbi/releases/download/v1.5/QingBi-v1.5-Setup.exe",
-  "installer_size": 5668352,
-  "sha256": "0dd86a258334ac43efa84ccf871df928af7ad5e9f66e402f87931112e564f2fa"
+  "installer": "https://github.com/lx986620310/qingbi/releases/download/v1.6/QingBi-v1.6-Setup.exe",
+  "installer_size": 7640576,
+  "sha256": "02450e65ff61fc98449bc23441dfe5477bb5546990b55d6e39add3af992833ac"
 }
