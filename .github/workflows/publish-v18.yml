@@ -1,66 +1,13 @@
 name: Publish v1.8
 
 on:
-  push:
-    paths:
-      - .github/workflows/publish-v18.yml
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  publish:
+  noop:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Download update bundle and release assets
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          curl -fsSL --retry 3 -o repo_update_v18.zip "https://filebin.net/qingbi-v18-20261230-abc/repo_update_v18.zip"
-          curl -fsSL --retry 3 -o dist/QingBi-v1.8-Setup.zip "https://filebin.net/qingbi-v18-20261230-abc/QingBi-v1.8-Setup.zip"
-          curl -fsSL --retry 3 -o dist/QingBi-v1.8-Win.zip "https://filebin.net/qingbi-v18-20261230-abc/QingBi-v1.8-Win.zip"
-          curl -fsSL --retry 3 -o dist/QingBi-v1.8-Source.zip "https://filebin.net/qingbi-v18-20261230-abc/QingBi-v1.8-Source.zip"
-          curl -fsSL --retry 3 -o dist/QingBi-v1.8-Full.zip "https://filebin.net/qingbi-v18-20261230-abc/QingBi-v1.8-Full.zip"
-          unzip -q -o repo_update_v18.zip -d .
-          rm repo_update_v18.zip
-          mkdir -p setup_unpack
-          unzip -q -o dist/QingBi-v1.8-Setup.zip -d setup_unpack
-          mv setup_unpack/QingBi-v1.8-Setup.exe dist/QingBi-v1.8-Setup.exe
-          rm -rf setup_unpack dist/QingBi-v1.8-Setup.zip
-
-      - name: Verify checksums
-        run: |
-          set -euo pipefail
-          check() {
-            local f="$1" sum="$2" got
-            got=$(sha256sum "$f" | awk '{print $1}')
-            echo "$f sha256=$got"
-            if [ "$got" != "$sum" ]; then echo "checksum mismatch for $f"; exit 1; fi
-          }
-          check dist/QingBi-v1.8-Setup.exe ec56084114c3eb18a665071e818c6ff32962ef85a1d09cf01efcfcc068dadaf2
-          check dist/QingBi-v1.8-Win.zip bf6ac8c1f5b4fd767c3678d6a9ba8b682b57fd7d07500081700b9b98a50f2998
-          check dist/QingBi-v1.8-Source.zip bc078e93dd5741c45dbdd1a200d1301cafa3d381878faab78c276e774ee05c20
-          check dist/QingBi-v1.8-Full.zip f99ec5f54fd630621cc1aa11e1f6e427bf7eb9d1417690762ae95a1c21913d41
-
-      - name: Commit and push v1.8 files
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then echo "no changes"; else git commit -m "发布 v1.8：内置收款码、Pexels 100 张图库与每日自动上新"; git push origin main; fi
-
-      - name: Create GitHub Release v1.8
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          if gh release view v1.8 >/dev/null 2>&1; then
-            gh release upload v1.8 dist/QingBi-v1.8-Setup.exe dist/QingBi-v1.8-Win.zip dist/QingBi-v1.8-Source.zip dist/QingBi-v1.8-Full.zip --clobber
-          else
-            gh release create v1.8 dist/QingBi-v1.8-Setup.exe dist/QingBi-v1.8-Win.zip dist/QingBi-v1.8-Source.zip dist/QingBi-v1.8-Full.zip --title "轻壁 · 轻量桌面壁纸 v1.8" --notes-file release_notes_v18.md --latest
-          fi
+      - run: echo "v1.8 already published"
