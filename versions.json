@@ -1,5 +1,5 @@
 {
-  "latest": "1.6",
+  "latest": "1.7",
   "releases": [
     { "version": "1.0", "date": "2026-12-30", "notes": "首个版本：本地壁纸库、轮播、深浅主题、托盘。" },
     { "version": "1.1", "date": "2026-12-30", "notes": "在线精选升级：多分类与换一批翻页。" },
@@ -15,6 +15,15 @@
       "size": 7640576,
       "sha256": "02450e65ff61fc98449bc23441dfe5477bb5546990b55d6e39add3af992833ac",
       "url": "https://github.com/lx986620310/qingbi/releases/tag/v1.6"
+    },
+    {
+      "version": "1.7",
+      "date": "2026-12-30",
+      "notes": "检查更新支持客户端内一键更新：自动下载新版安装包、校验大小与 SHA256，自动静默覆盖安装并重启新版。",
+      "file": "QingBi-v1.7-Setup.exe",
+      "size": 7643136,
+      "sha256": "9eac1920d97a21e7e3dda0a2b2667b2e0a2bf0fba97972675d6deca91f225b12",
+      "url": "https://github.com/lx986620310/qingbi/releases/tag/v1.7"
     }
   ]
 }
