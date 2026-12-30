@@ -6,10 +6,10 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("轻壁 · 轻量桌面壁纸")]
-[assembly: AssemblyDescription("轻壁 · 轻量桌面壁纸 v1.5")]
+[assembly: AssemblyDescription("轻壁 · 轻量桌面壁纸 v1.6")]
 [assembly: AssemblyProduct("轻壁")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
 
 namespace QingBi
 {

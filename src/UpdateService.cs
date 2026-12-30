@@ -30,9 +30,9 @@ namespace QingBi
 
         static readonly string[] ManifestUrls =
         {
-            "https://cdn.jsdelivr.net/gh/lx986620310/qingbi@main/update.json",
             "https://raw.githubusercontent.com/lx986620310/qingbi/main/update.json",
-            "https://github.com/lx986620310/qingbi/raw/main/update.json"
+            "https://github.com/lx986620310/qingbi/raw/main/update.json",
+            "https://cdn.jsdelivr.net/gh/lx986620310/qingbi@main/update.json"
         };
 
         public static string CurrentVersion
@@ -45,7 +45,7 @@ namespace QingBi
                     if (v != null) return v.Major + "." + v.Minor;
                 }
                 catch { }
-                return "1.5";
+                return "1.6";
             }
         }
 
@@ -160,7 +160,8 @@ namespace QingBi
                     string name = GetString(asset, "name");
                     string dl = GetString(asset, "browser_download_url");
                     if (string.IsNullOrEmpty(dl)) continue;
-                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.IndexOf("安装", StringComparison.Ordinal) >= 0)
+                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                        (name.IndexOf("Setup", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("安装", StringComparison.Ordinal) >= 0))
                     {
                         info.DownloadUrl = dl;
                         break;
