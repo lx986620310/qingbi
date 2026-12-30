@@ -29,7 +29,7 @@ Windows 轻量桌面壁纸软件：无广告、无弹窗、无捆绑、无需管
 - **检查更新**：侧边栏「↑ 检查更新」或设置页「版本与更新」；优先 GitHub Raw 的 `update.json`，GitHub raw / jsDelivr / Releases API 多路回退；只手动检查，不后台自动下载安装。
 - **深浅主题、托盘菜单、开机自启**。
 
-![打赏支持](shot_donate.png)
+![打赏支持](src/shot_donate.png)
 
 ## 源码结构
 
